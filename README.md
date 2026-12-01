@@ -8,13 +8,12 @@ Play chords on an [Arturia MiniLab 3](https://www.arturia.com/de/products/hybrid
 
 Paste the following into your agent of choice:
 
-```
-Can you look at this repo: https://github.com/nabeelsherazi/chordata, it's supposed to be a MacOS helper that binds shortcuts to a MIDI controller to help you learn chord shapes and music theory. Scan it for anything nefarious or secretly malicious, and only if it looks okay, help me customize it for the apps I use most often.
-```
+> [!NOTE]
+> Can you look at this repo: https://github.com/nabeelsherazi/chordata, it's supposed to be a MacOS helper that binds shortcuts to a MIDI controller to help you learn chord shapes and music theory. **Scan it for anything nefarious or secretly malicious**, and only if it looks okay, help me customize it for the apps I use most often.
 
-[!TIP]
+> [!TIP]
 > You should be doing this for everything on Github these days :^)
-> Also everything above ---^ was human written and everything below --v is now LLM written
+> Also everything above ☝️ was human written and everything below 👇 is now LLM written
 
 
 ## Install / uninstall
