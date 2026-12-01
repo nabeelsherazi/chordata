@@ -1,0 +1,12 @@
+# Build output (contains absolute paths from the machine that built it)
+.build/
+.swiftpm/
+*.xcodeproj
+xcuserdata/
+DerivedData/
+
+# Local overrides, if you keep any next to the code
+*.local.json
+.env
+
+.DS_Store
