@@ -30,6 +30,14 @@ final class TheoryTests: XCTestCase {
         XCTAssertEqual(Key(name: "C")!.voicing(.V, .first).map(\.name), ["B", "D", "G"])
     }
 
+    func testDegreeRootedOnNote() {
+        let g = Key(name: "G")!
+        XCTAssertEqual(g.degree(rootedOn: 55), .I)    // G in any octave
+        XCTAssertEqual(g.degree(rootedOn: 69), .ii)   // A
+        XCTAssertEqual(g.degree(rootedOn: 66), .vii)  // F♯
+        XCTAssertNil(g.degree(rootedOn: 65))          // F isn't in G major
+    }
+
     func testEngineFiresOncePerChordAndOnLegatoChange() {
         let e = ChordEngine()
         e.noteOn(60, at: 0); e.noteOn(64, at: 0.01)
@@ -49,6 +57,25 @@ final class TheoryTests: XCTestCase {
         let again = e.evaluate(at: 1.2)
         XCTAssertNotNil(again)
         XCTAssertEqual(again?.wrongNotes, 1)  // the F♯ slip
+    }
+
+    func testOuterKeys() {
+        let e = ChordEngine()
+        e.noteOn(48, at: 0)
+        XCTAssertFalse(e.isHoldingOuterKeys)
+        e.noteOn(72, at: 0.01)
+        XCTAssertTrue(e.isHoldingOuterKeys)
+        e.reset()
+        e.noteOn(60, at: 1); e.noteOn(84, at: 1)  // octave buttons shifted up
+        XCTAssertTrue(e.isHoldingOuterKeys)
+        e.reset()
+        e.noteOn(48, at: 2); e.noteOn(60, at: 2)  // one octave is not enough
+        XCTAssertFalse(e.isHoldingOuterKeys)
+        e.reset()
+        // Letting go of a wide chord leaves the two Cs down for a moment
+        e.noteOn(48, at: 3); e.noteOn(64, at: 3); e.noteOn(67, at: 3); e.noteOn(72, at: 3)
+        e.noteOff(64); e.noteOff(67)
+        XCTAssertFalse(e.isHoldingOuterKeys)
     }
 
     func testScheduleGivesFirstKeyAFullWeek() {

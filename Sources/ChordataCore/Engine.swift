@@ -37,6 +37,14 @@ public final class ChordEngine {
         held = []; segmentNotes = []; segmentStart = nil; lastFired = nil
     }
 
+    /// True when only the two outermost keys of the 25-key keyboard are down: two notes exactly two
+    /// octaves apart, whatever the octave buttons are set to. Any other key pressed since the hands
+    /// were last lifted rules it out, so letting go of a wide chord doesn't count.
+    public var isHoldingOuterKeys: Bool {
+        guard held.count == 2, segmentNotes == held, let low = held.min(), let high = held.max() else { return false }
+        return high - low == 24
+    }
+
     public func evaluate(at t: TimeInterval) -> Recognition? {
         guard let triad = Triad.identify(held), triad != lastFired else { return nil }
         lastFired = triad

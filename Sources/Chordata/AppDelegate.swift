@@ -13,6 +13,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     private var timer: Timer?
     private var shownKey = ""
     private let chordPanel = ChordPanel()
+    private let summary = SummaryPanel()
+    private var summaryWork: DispatchWorkItem?
+    private var previewWork: DispatchWorkItem?
     private var liveTitle: NSAttributedString?  // last note / chord while playing; nil = show the key
     private var revertTitleWork: DispatchWorkItem?
     private var hiddenByUs: [NSRunningApplication] = []
@@ -91,7 +94,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     // MARK: MIDI
 
     private var suppressed: Bool {
-        if store.state.paused { return true }
+        store.state.paused || inMusicApp
+    }
+
+    private var inMusicApp: Bool {
         guard let id = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return false }
         return store.config.pauseWhenFrontmost.contains(id)
     }
@@ -127,6 +133,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             chordPanel.updateLive(held: engine.held, recognised: Triad.identify(engine.held))
         }
         scheduleEvaluate()
+        scheduleSummaryGesture()
+        schedulePreview()
     }
 
     private func scheduleEvaluate() {
@@ -137,6 +145,49 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
         evalWork = work
         DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(store.config.settleMs), execute: work)
+    }
+
+    // MARK: Root note preview
+
+    /// Resting on one key that is the root of a mapped chord shows, in the menu bar, what playing
+    /// the whole chord would do.
+    private func schedulePreview() {
+        previewWork?.cancel()
+        guard engine.held.count == 1 else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, !self.suppressed, self.phrase == nil,
+                  self.engine.held.count == 1, let note = self.engine.held.first else { return }
+            let key = self.store.currentKey()
+            guard let d = key.degree(rootedOn: note), let binding = self.store.config.binding(d) else { return }
+            self.setLiveTitle("\(key.chordName(d)) → \(binding.action(for: .root).label)", .systemOrange)
+        }
+        previewWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(500), execute: work)
+    }
+
+    // MARK: Shortcut summary
+
+    /// Lowest + highest key together opens the summary, and again closes it. They have to stay down
+    /// alone for a moment, so a wide chord whose outer notes arrive first doesn't trigger it.
+    private func scheduleSummaryGesture() {
+        summaryWork?.cancel()
+        guard engine.isHoldingOuterKeys else { return }
+        let work = DispatchWorkItem { [weak self] in
+            guard let self, self.engine.isHoldingOuterKeys, !self.inMusicApp else { return }
+            if self.summary.isVisible { self.summary.close() } else { self.showSummary() }
+        }
+        summaryWork = work
+        DispatchQueue.main.asyncAfter(deadline: .now() + .milliseconds(180), execute: work)
+    }
+
+    @objc private func showSummary() {
+        store.loadConfig()
+        summary.show(key: store.currentKey(), config: store.config, padName: padName)
+    }
+
+    private var padName: String {
+        let pad = store.config.phrasePad
+        return pad.channel == 10 && (36...43).contains(pad.note) ? "pad \(pad.note - 35)" : "the phrase pad"
     }
 
     // MARK: Chords → actions
@@ -158,6 +209,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             actionLabel = "phrase"
         } else if let d = degree, let binding = store.config.binding(d) {
             let action = binding.action(for: r.triad.inversion)
+            summary.close()  // get out of the way of whatever the shortcut opens
             actionLabel = perform(action)
             showHUD(name, "\(d.numeral)\(invText)  →  \(actionLabel)", played)
         } else if let d = degree {
@@ -215,6 +267,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         let chords = p.map(\.name).joined(separator: " → ")
         if degrees.count == p.count,
            let match = store.config.progressions.first(where: { $0.degrees == degrees }) {
+            summary.close()
             _ = perform(ActionSpec(label: match.name, run: match.run))
             showHUD(match.name, chords, degrees.map(\.numeral).joined(separator: " → "), accent: .systemTeal, hold: 2.2)
             store.log([ISO8601DateFormatter().string(from: Date()), store.currentKey().name, chords, "", "", "", "",
@@ -269,8 +322,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
-        let padName = cfg.phrasePad.channel == 10 && (36...43).contains(cfg.phrasePad.note)
-            ? "pad \(cfg.phrasePad.note - 35)" : "the phrase pad"
         menu.addItem(sectionTitle("PROGRESSIONS · hold \(padName), play, let go"))
         for (i, p) in cfg.progressions.enumerated() {
             let names = (p.degrees ?? []).map { key.chordName($0) }.joined(separator: " ")
@@ -279,6 +330,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
         }
 
         menu.addItem(.separator())
+        menu.addItem(command("Show all shortcuts (lowest + highest key)", #selector(showSummary), "/"))
         menu.addItem(command("Show chord shapes", #selector(showShapes), "k"))
         let drills = NSMenuItem(title: "This week's drills", action: nil, keyEquivalent: "")
         let dm = NSMenu()

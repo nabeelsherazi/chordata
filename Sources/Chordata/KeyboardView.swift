@@ -11,14 +11,14 @@ final class KeyboardView: NSView {
     var marks: [Int: Mark] = [:] { didSet { needsDisplay = true } }
 
     static let keyCount = 25
-    static let whiteWidth: CGFloat = 26
+    var whiteWidth: CGFloat = 26 { didSet { invalidateIntrinsicContentSize(); needsDisplay = true } }
     static let fingerRow: CGFloat = 16
     private static let whitePCs: Set<Int> = [0, 2, 4, 5, 7, 9, 11]
 
     static var whiteKeyCount: Int { (0..<keyCount).filter { whitePCs.contains($0 % 12) }.count }
 
     override var intrinsicContentSize: NSSize {
-        NSSize(width: CGFloat(Self.whiteKeyCount) * Self.whiteWidth + 1, height: 74 + Self.fingerRow)
+        NSSize(width: CGFloat(Self.whiteKeyCount) * whiteWidth + 1, height: 74 + Self.fingerRow)
     }
 
     override var isFlipped: Bool { true }
@@ -36,7 +36,7 @@ final class KeyboardView: NSView {
     }
 
     override func draw(_ dirtyRect: NSRect) {
-        let w = Self.whiteWidth
+        let w = whiteWidth
         let keyH = bounds.height - Self.fingerRow
         let blackW = w * 0.62, blackH = keyH * 0.6
 

@@ -36,6 +36,9 @@ Paste the following into your agent of choice:
 - **Progressions**: hold pad 1, play the chords, then let go. ii–V–I = Work mode, I–V–vi–IV = Wind down.
 - Every key you press plays a piano sound (the MiniLab has no speaker), and a card on screen names the chord.
 - The menu bar shows each note you press in orange, then the chord in green once it lands.
+- Hold a chord's **root note** by itself for half a second and the menu bar shows what the full chord would run.
+- Press the **lowest and highest keys together** for a one-screen summary of every shortcut and how to play it, in this
+  week's key. Press them again to close it; it also closes when a shortcut runs.
 - Click a chord in the menu (or press ⌘K with the menu open) for the **chord shapes** window: each inversion drawn on
   the MiniLab's 25 keys with finger numbers, plus a live row that lights up what you're pressing.
 - `chordata:show-desktop` is a built-in action (on I by default): it hides every app, and playing it again brings them back.

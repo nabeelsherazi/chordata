@@ -10,3 +10,6 @@ DerivedData/
 .env
 
 .DS_Store
+
+# Personal agent instructions
+CLAUDE.local.md

@@ -204,6 +204,11 @@ public struct Key: Equatable, Hashable, Sendable {
         Degree.allCases.first { scale[$0.rawValue].pc == t.root && $0.quality == t.quality }
     }
 
+    /// The degree whose chord is built on this pitch class, if it's a note of the scale.
+    public func degree(rootedOn pc: Int) -> Degree? {
+        Degree.allCases.first { scale[$0.rawValue].pc == mod12(pc) }
+    }
+
     public func name(of t: Triad) -> String {
         if let d = degree(of: t) { return chordName(d) }
         return spell(pc: t.root) + t.quality.suffix

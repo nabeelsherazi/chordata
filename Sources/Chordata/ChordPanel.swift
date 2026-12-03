@@ -80,6 +80,19 @@ final class ChordPanel {
         return f
     }
 
+    /// Right-hand fingering for each voicing, bass first.
+    static let fingers: [Inversion: [String]] = [.root: ["1", "3", "5"], .first: ["1", "2", "5"], .second: ["1", "3", "5"]]
+
+    /// Keyboard marks showing one voicing of a chord.
+    static func marks(_ key: Key, _ degree: Degree, _ inv: Inversion, color: NSColor) -> [Int: KeyboardView.Mark] {
+        let notes = key.voicing(degree, inv)
+        var marks: [Int: KeyboardView.Mark] = [:]
+        for (j, o) in offsets(notes).enumerated() {
+            marks[o] = .init(label: notes[j].name, finger: fingers[inv]![j], color: color)
+        }
+        return marks
+    }
+
     /// Offsets on the drawn keyboard for a voicing, bass first, going up.
     static func offsets(_ notes: [SpelledNote]) -> [Int] {
         var out: [Int] = []
@@ -96,15 +109,9 @@ final class ChordPanel {
         self.degree = degree
         let name = key.chordName(degree)
         heading.stringValue = "\(name)  —  \(degree.numeral) in \(key.name) major"
-        let fingers: [Inversion: [String]] = [.root: ["1", "3", "5"], .first: ["1", "2", "5"], .second: ["1", "3", "5"]]
         for (i, inv) in Inversion.allCases.enumerated() {
             let notes = key.voicing(degree, inv)
-            let offs = Self.offsets(notes)
-            var marks: [Int: KeyboardView.Mark] = [:]
-            for (j, o) in offs.enumerated() {
-                marks[o] = .init(label: notes[j].name, finger: fingers[inv]![j], color: targetColor)
-            }
-            shapeViews[i].keys.marks = marks
+            shapeViews[i].keys.marks = Self.marks(key, degree, inv, color: targetColor)
             let action = binding.map { " → " + $0.action(for: inv).label } ?? ""
             let bass = inv == .root ? "" : "  (\(notes[0].name) on the bottom)"
             shapeViews[i].caption.stringValue =
