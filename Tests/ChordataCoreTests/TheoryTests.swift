@@ -89,6 +89,15 @@ final class TheoryTests: XCTestCase {
         XCTAssertEqual(s.position(on: d("2026-12-01"), calendar: cal).nextKey.name, "G")
     }
 
+    func testKeystrokeParsing() {
+        XCTAssertEqual(Keystroke("option+s")?.keyCode, 1)
+        XCTAssertEqual(Keystroke("option+s")?.modifiers, [.option])
+        XCTAssertEqual(Keystroke("Cmd + Shift + Space")?.modifiers, [.command, .shift])
+        XCTAssertNil(Keystroke("hyper+s"))
+        XCTAssertNil(Keystroke("option+"))
+        XCTAssertNil(Keystroke(""))
+    }
+
     func testDefaultConfigParses() {
         let c = Config.defaults
         XCTAssertEqual(c.binding(.vii)?.label, "Lock screen")

@@ -42,6 +42,9 @@ Paste the following into your agent of choice:
 - Click a chord in the menu (or press ⌘K with the menu open) for the **chord shapes** window: each inversion drawn on
   the MiniLab's 25 keys with finger numbers, plus a live row that lights up what you're pressing.
 - `chordata:show-desktop` is a built-in action (on I by default): it hides every app, and playing it again brings them back.
+- `chordata:key option+s` is a built-in action that presses a keyboard shortcut, for apps that only offer a hotkey.
+  It needs Chordata allowed under System Settings → Privacy & Security → Accessibility. Because `install.sh`
+  signs the app ad hoc, you may have to re-add it after reinstalling.
 - Shortcuts are paused while Logic, GarageBand or MainStage is in front, so playing music there won't trigger them.
 
 ## Files (`~/.config/chordata`)

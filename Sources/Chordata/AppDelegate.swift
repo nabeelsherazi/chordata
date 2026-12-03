@@ -224,12 +224,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
 
     /// Runs an action and returns the label to show. `chordata:` commands are built in.
     private func perform(_ action: ActionSpec) -> String {
-        switch action.run.trimmingCharacters(in: .whitespaces) {
+        let command = action.run.trimmingCharacters(in: .whitespaces)
+        switch command {
         case "chordata:show-desktop": return toggleDesktop()
+        case _ where command.hasPrefix("chordata:key "):
+            return press(String(command.dropFirst("chordata:key ".count)), label: action.label)
         default:
             Shell.run(action.run)
             return action.label
         }
+    }
+
+    /// Presses a keyboard shortcut, e.g. to summon another app's global hotkey. macOS only allows
+    /// this with Accessibility permission, so ask for it if it's missing.
+    private func press(_ spec: String, label: String) -> String {
+        guard let stroke = Keystroke(spec) else { return "unknown shortcut \"\(spec)\"" }
+        guard AXIsProcessTrustedWithOptions(["AXTrustedCheckOptionPrompt": true] as CFDictionary) else {
+            return "allow Chordata in Accessibility settings, then play again"
+        }
+        var flags: CGEventFlags = []
+        if stroke.modifiers.contains(.command) { flags.insert(.maskCommand) }
+        if stroke.modifiers.contains(.option) { flags.insert(.maskAlternate) }
+        if stroke.modifiers.contains(.control) { flags.insert(.maskControl) }
+        if stroke.modifiers.contains(.shift) { flags.insert(.maskShift) }
+        let source = CGEventSource(stateID: .hidSystemState)
+        for down in [true, false] {
+            let event = CGEvent(keyboardEventSource: source, virtualKey: stroke.keyCode, keyDown: down)
+            event?.flags = flags
+            event?.post(tap: .cghidEventTap)
+        }
+        return label
     }
 
     /// Hide every app to show the desktop. Play it again (before un-hiding anything yourself) to
